@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const Notification = require('../models/Notification');
 
 const generateToken = (userId, email, role) => {
   return jwt.sign(
@@ -31,9 +32,46 @@ const asyncHandler = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
 
+// Create and send notification
+const createNotification = async (userId, type, title, message, relatedId = null, relatedModel = null) => {
+  try {
+    const notification = new Notification({
+      userId,
+      type,
+      title,
+      message,
+      relatedId,
+      relatedModel
+    });
+
+    await notification.save();
+
+    // Emit to socket if user is online
+    const { io, onlineUsers } = require('../server');
+    const userSocketId = onlineUsers.get(userId.toString());
+    if (userSocketId) {
+      io.to(userSocketId).emit('receive_notification', {
+        _id: notification._id,
+        type,
+        title,
+        message,
+        relatedId,
+        relatedModel,
+        createdAt: notification.createdAt,
+        isRead: false
+      });
+    }
+
+    return notification;
+  } catch (error) {
+    console.error('Error creating notification:', error);
+  }
+};
+
 module.exports = {
   generateToken,
   customError,
   errorHandler,
-  asyncHandler
+  asyncHandler,
+  createNotification
 };

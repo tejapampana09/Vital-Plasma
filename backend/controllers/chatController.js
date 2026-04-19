@@ -1,6 +1,6 @@
 const Chat = require('../models/Chat');
 const Message = require('../models/Chat');
-const { asyncHandler } = require('../utils/helpers');
+const { asyncHandler, createNotification } = require('../utils/helpers');
 
 const pendingCreations = new Map();
 
@@ -67,6 +67,17 @@ const sendMessage = asyncHandler(async (req, res) => {
   chat.lastMessageTime = new Date();
 
   await chat.save();
+
+  // Notify the other participant
+  const receiverId = chat.participantIds.find(id => id.toString() !== userId);
+  await createNotification(
+    receiverId,
+    'message',
+    'New Message',
+    `You have a new message from ${req.user.fullName || 'someone'}`,
+    chat._id,
+    'Chat'
+  );
 
   res.status(200).json({ success: true, message: newMessage });
 });

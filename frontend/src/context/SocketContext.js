@@ -30,7 +30,14 @@ export const SocketProvider = ({ children }) => {
       });
 
       newSocket.on('receive_notification', (notification) => {
-        setNotifications(prev => [notification, ...prev]);
+        // Add to notifications if not already present
+        setNotifications(prev => {
+          const exists = prev.find(n => n._id === notification._id);
+          if (!exists) {
+            return [notification, ...prev];
+          }
+          return prev;
+        });
       });
 
       newSocket.on('disconnect', () => {

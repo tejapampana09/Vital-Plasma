@@ -1,5 +1,6 @@
 const Request = require('../models/Request');
-const { asyncHandler } = require('../utils/helpers');
+const User = require('../models/User');
+const { asyncHandler, createNotification } = require('../utils/helpers');
 
 // Create request
 const createRequest = asyncHandler(async (req, res) => {
@@ -20,6 +21,26 @@ const createRequest = asyncHandler(async (req, res) => {
 
   await newRequest.save();
   await newRequest.populate('patientId', 'fullName email phone');
+
+  // Notify matching donors
+  const matchingDonors = await User.find({
+    bloodType,
+    city,
+    role: 'donor',
+    isActive: true,
+    _id: { $ne: req.user.id }
+  }).limit(10); // Limit to 10 donors to avoid spam
+
+  for (const donor of matchingDonors) {
+    await createNotification(
+      donor._id,
+      'new_request',
+      'New Blood Request Match',
+      `A new blood request for ${bloodType} matches your profile in ${city}`,
+      newRequest._id,
+      'Request'
+    );
+  }
 
   res.status(201).json({
     success: true,
@@ -109,6 +130,16 @@ const addDonorResponse = asyncHandler(async (req, res) => {
   await request.save();
   await request.populate('responses.donorId', 'fullName email phone');
 
+  // Notify patient about donor response
+  await createNotification(
+    request.patientId,
+    'donor_response',
+    'Donor Response Received',
+    `A donor has responded to your blood request for ${request.bloodType}`,
+    request._id,
+    'Request'
+  );
+
   res.status(200).json({ success: true, message: 'Response added', request });
 });
 
@@ -132,6 +163,16 @@ const selectDonor = asyncHandler(async (req, res) => {
 
   await request.save();
   await request.populate('selectedDonor', 'fullName email phone');
+
+  // Notify selected donor
+  await createNotification(
+    donorId,
+    'request_accepted',
+    'Blood Request Accepted',
+    `You have been selected for a blood donation request in ${request.city}`,
+    request._id,
+    'Request'
+  );
 
   res.status(200).json({ success: true, message: 'Donor selected', request });
 });

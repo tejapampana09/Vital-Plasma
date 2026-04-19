@@ -10,6 +10,7 @@ const userRoutes = require('./routes/users');
 const requestRoutes = require('./routes/requests');
 const matchRoutes = require('./routes/match');
 const chatRoutes = require('./routes/chat');
+const notificationRoutes = require('./routes/notifications');
 const { errorHandler } = require('./utils/helpers');
 const User = require('./models/User');
 
@@ -43,6 +44,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/match', matchRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -131,3 +133,5 @@ const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
+
+module.exports = { io, onlineUsers };
