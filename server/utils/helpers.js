@@ -5,7 +5,15 @@ const generateToken = (userId, email, role) => {
   return jwt.sign(
     { id: userId, email, role },
     process.env.JWT_SECRET || 'your-secret-key',
-    { expiresIn: '7d' }
+    { expiresIn: process.env.JWT_EXPIRE || '7d' }
+  );
+};
+
+const generateRefreshToken = (userId) => {
+  return jwt.sign(
+    { id: userId },
+    process.env.REFRESH_TOKEN_SECRET || 'your-refresh-secret-key',
+    { expiresIn: process.env.REFRESH_TOKEN_EXPIRE || '30d' }
   );
 };
 
@@ -70,6 +78,7 @@ const createNotification = async (userId, type, title, message, relatedId = null
 
 module.exports = {
   generateToken,
+  generateRefreshToken,
   customError,
   errorHandler,
   asyncHandler,

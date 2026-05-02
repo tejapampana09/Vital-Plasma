@@ -6,6 +6,7 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('vp_token'));
+  const [refreshToken, setRefreshToken] = useState(localStorage.getItem('vp_refresh_token'));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -34,7 +35,9 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await authAPI.register(userData);
       localStorage.setItem('vp_token', data.token);
+      localStorage.setItem('vp_refresh_token', data.refreshToken);
       setToken(data.token);
+      setRefreshToken(data.refreshToken);
       setUser(data.user);
       setError(null);
       return data;
@@ -49,7 +52,9 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await authAPI.login({ email, password });
       localStorage.setItem('vp_token', data.token);
+      localStorage.setItem('vp_refresh_token', data.refreshToken);
       setToken(data.token);
+      setRefreshToken(data.refreshToken);
       setUser(data.user);
       setError(null);
       return data;
@@ -67,7 +72,9 @@ export const AuthProvider = ({ children }) => {
       console.error('Logout error:', err);
     } finally {
       localStorage.removeItem('vp_token');
+      localStorage.removeItem('vp_refresh_token');
       setToken(null);
+      setRefreshToken(null);
       setUser(null);
       setError(null);
     }
@@ -86,15 +93,36 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  const refreshAccessToken = useCallback(async () => {
+    if (!refreshToken) {
+      logout();
+      return null;
+    }
+
+    try {
+      const { data } = await authAPI.refreshToken({ refreshToken });
+      localStorage.setItem('vp_token', data.token);
+      setToken(data.token);
+      setError(null);
+      return data.token;
+    } catch (err) {
+      console.error('Token refresh failed:', err);
+      logout();
+      return null;
+    }
+  }, [refreshToken, logout]);
+
   const value = {
     user,
     token,
+    refreshToken,
     loading,
     error,
     register,
     login,
     logout,
     updateProfile,
+    refreshAccessToken,
     isAuthenticated: !!user
   };
 
