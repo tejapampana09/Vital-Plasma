@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const http = require('http');
@@ -34,7 +35,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // MongoDB Connection
-mongoose.connect(process.env.MONGODB_URL || 'mongodb://localhost:27017/vitalplasma')
+mongoose.connect(process.env.MONGODB_URL || "mongodb://tejapampana:teja@ac-q1pnrp9-shard-00-00.dagbdaf.mongodb.net:27017,ac-q1pnrp9-shard-00-01.dagbdaf.mongodb.net:27017,ac-q1pnrp9-shard-00-02.dagbdaf.mongodb.net:27017/?ssl=true&replicaSet=atlas-1085jx-shard-0&authSource=admin&appName=Clustert", { dbName: "vitalplasma" })
   .then(() => console.log('✅ MongoDB connected'))
   .catch(err => console.error('❌ MongoDB connection error:', err));
 
@@ -50,6 +51,15 @@ app.use('/api/notifications', notificationRoutes);
 app.get('/api/health', (req, res) => {
   res.json({ status: '✅ VitalPlasma API Running', timestamp: new Date() });
 });
+
+// Serve frontend static files in production (single-host deployment)
+const clientBuildPath = path.join(__dirname, '..', 'client', 'build');
+if (process.env.NODE_ENV === 'production' && require('fs').existsSync(clientBuildPath)) {
+  app.use(express.static(clientBuildPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientBuildPath, 'index.html'));
+  });
+}
 
 // Socket.io Connection
 const onlineUsers = new Map();

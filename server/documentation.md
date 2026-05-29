@@ -398,6 +398,99 @@ Fields:
 - generateToken(userId, email, role): Generate 7-day JWT
 - customError(statusCode, message): Create error object
 - errorHandler(err, req, res, next): Global error middleware
+
+---
+
+## 5. Deployment Guide (Render + Vercel) — Split-host (recommended)
+
+This section explains how to deploy the backend on Render (recommended for Node + Socket.io) and the frontend on Vercel (recommended for CRA). It also includes a sample GitHub Actions workflow that builds both projects and can optionally trigger deployments.
+
+### 5.1 Overview
+- Backend: Deploy `server` as a Web Service (Render). Start command: `npm start` (already in `server/package.json`).
+- Frontend: Deploy `client` to Vercel — set build command to `npm run build` and output directory to `build`.
+
+### 5.2 Environment variables (required)
+- `MONGODB_URL` — MongoDB connection string (Atlas or other). Example: `mongodb+srv://user:pw@cluster0.mongodb.net/vitalplasma?retryWrites=true&w=majority`
+- `JWT_SECRET` — strong secret for JWT signing
+- `REFRESH_TOKEN_SECRET` — strong secret for refresh tokens
+- `FRONTEND_URL` — frontend base url (e.g. `https://your-app.vercel.app`) — used for CORS/socket origin
+- `PORT` — optional (hosting provider usually sets this)
+
+Frontend envs (set in Vercel):
+- `REACT_APP_API_URL` — e.g. `https://your-backend.onrender.com/api`
+- `REACT_APP_SOCKET_URL` — e.g. `https://your-backend.onrender.com`
+
+### 5.3 Render backend steps (quick)
+1. Create an account on Render and connect your GitHub repo.
+2. Create a new **Web Service** and select the repo.
+3. Set the **Root Directory** to `server`.
+4. Build/Start: Render will run `npm install` and run `npm start`.
+5. Add environment variables in the Render dashboard (see 5.2).
+6. Deploy and test `https://<your-backend>/api/health`.
+
+Socket.io note: `server.js` already reads `process.env.FRONTEND_URL` and uses it for CORS and Socket origins — set `FRONTEND_URL` to your Vercel URL.
+
+### 5.4 Vercel frontend steps (quick)
+1. Create a Vercel account and import the same GitHub repo.
+2. When prompted, set **Root Directory** to `client`.
+3. Build Command: `npm run build` — Output directory: `build`.
+4. Add Environment Variables in Vercel (see 5.2 frontend envs).
+5. Deploy and verify the site.
+
+### 5.5 Optional: Serve frontend from backend (single-host)
+If you prefer a single host, you can build the React app and serve `client/build` from Express. Tell me if you want this and I will add the Express static middleware and a build script.
+
+### 5.6 GitHub Actions — CI workflow (build both)
+Add the included workflow `.github/workflows/ci.yml` to build client and server on push. It installs dependencies, builds the client, and (optionally) triggers deployments via Render API or Vercel action when pushing to `main`.
+
+Secrets you may need for automatic deployment:
+- `RENDER_API_KEY`, `RENDER_SERVICE_ID` (for Render API deploy trigger)
+- `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (for Vercel action)
+
+If you want, I can enable automatic deploy steps in the workflow and set the exact secret names for you to add to GitHub Secrets.
+
+---
+
+End of deployment guide.
+
+### 5.7 Enable automatic deployments (exact secret names & steps)
+
+To enable the optional deploy steps in `.github/workflows/ci.yml`, add the following GitHub repository secrets (Repository → Settings → Secrets → Actions):
+
+- `RENDER_API_KEY` — Render API key (read/write) used to trigger service deploys.
+- `RENDER_SERVICE_ID` — The Render service ID for your backend service.
+- `VERCEL_TOKEN` — Vercel personal token with `deploy` scope.
+- `VERCEL_ORG_ID` — Your Vercel organization ID.
+- `VERCEL_PROJECT_ID` — The Vercel project ID for the `client` project.
+
+How to get the IDs / tokens:
+
+- Render API key: In Render dashboard → Account → API Keys → Create Key. Copy the key and add to `RENDER_API_KEY`.
+- Render service ID: Use the Render API to list services (replace `<RENDER_API_KEY>`):
+
+```bash
+curl -H "Authorization: Bearer <RENDER_API_KEY>" https://api.render.com/v1/services
+```
+
+Find your backend service in the output and copy its `id` into `RENDER_SERVICE_ID`.
+
+- Vercel token: Generate via Vercel dashboard → Settings → Tokens → Create.
+- Vercel org/project IDs: Use the Vercel CLI or API; with Vercel CLI:
+
+```bash
+npm i -g vercel
+vercel login
+vercel projects ls
+```
+
+Copy the `orgId` and `id` fields for your frontend project into `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+After adding the secrets, pushing to `main` will run the `deploy` job and trigger the optional Render/Vercel steps in the workflow.
+
+Security notes:
+- Keep secrets scoped to the repository or organization and rotate them if exposed.
+- For Render, prefer a dedicated deploy-only API key with limited scope if possible.
+
 - asyncHandler(fn): Wrap async routes with catch
 - createNotification(): Create notification and emit via Socket.io
 ```

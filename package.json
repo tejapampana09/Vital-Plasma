@@ -1,0 +1,13 @@
+{
+  "name": "vital-plasma",
+  "version": "1.0.0",
+  "description": "Complete MERN Blood Donor Platform - Unified Deployment",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "mongodb": "^7.2.0"
+  }
+}
