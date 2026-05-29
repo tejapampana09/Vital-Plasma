@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
+  baseURL: process.env.REACT_APP_API_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   }
@@ -64,7 +64,7 @@ API.interceptors.response.use(
         }
 
         const response = await axios.post(
-          `${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/auth/refresh-token`,
+          `${process.env.REACT_APP_API_URL || '/api'}/auth/refresh-token`,
           { refreshToken }
         );
 
